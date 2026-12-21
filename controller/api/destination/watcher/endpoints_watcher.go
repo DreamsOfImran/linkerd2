@@ -375,6 +375,7 @@ func (ew *EndpointsWatcher) deleteEndpointSlice(obj interface{}) {
 		tombstone, ok := obj.(cache.DeletedFinalStateUnknown)
 		if !ok {
 			ew.log.Errorf("couldn't get object from DeletedFinalStateUnknown %#v", obj)
+			return
 		}
 		es, ok = tombstone.Obj.(*discovery.EndpointSlice)
 		if !ok {
@@ -382,10 +383,15 @@ func (ew *EndpointsWatcher) deleteEndpointSlice(obj interface{}) {
 			return
 		}
 	}
+	if es == nil {
+		ew.log.Errorf("DeletedFinalStateUnknown contained a nil EndpointSlice %#v", obj)
+		return
+	}
 
 	id, err := getEndpointSliceServiceID(es)
 	if err != nil {
 		ew.log.Errorf("Could not fetch resource service name:%v", err)
+		return
 	}
 
 	sp, ok := ew.getServicePublisher(id)
@@ -433,7 +439,11 @@ func (ew *EndpointsWatcher) getServicePublisher(id ServiceID) (sp *servicePublis
 func (ew *EndpointsWatcher) addServer(obj interface{}) {
 	ew.Lock()
 	defer ew.Unlock()
-	server := obj.(*v1beta3.Server)
+	server, ok := obj.(*v1beta3.Server)
+	if !ok {
+		ew.log.Errorf("object passed to addServer is not a Server %#v", obj)
+		return
+	}
 	for _, sp := range ew.publishers {
 		sp.updateServer(nil, server)
 	}

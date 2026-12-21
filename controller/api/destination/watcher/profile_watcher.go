@@ -93,6 +93,7 @@ func (pw *ProfileWatcher) Unsubscribe(id ProfileID, listener ProfileUpdateListen
 	publisher, ok := pw.getProfilePublisher(id)
 	if !ok {
 		pw.log.Errorf("cannot unsubscribe from unknown service [%s]", id)
+		return
 	}
 	publisher.unsubscribe(listener)
 }
